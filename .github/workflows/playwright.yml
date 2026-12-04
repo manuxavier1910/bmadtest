@@ -1,0 +1,43 @@
+name: Playwright C# NUnit Tests
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Restore dependencies
+        run: dotnet restore ./LoginAutomationWithBMAD.csproj
+
+      - name: Build solution
+        run: dotnet build ./LoginAutomationWithBMAD.csproj --configuration Release --no-restore
+
+      - name: Install Playwright browsers
+        run: |
+          chmod +x ./bin/Release/net9.0/playwright.sh
+          ./bin/Release/net9.0/playwright.sh install --with-deps
+
+      - name: Execute tests and generate TRX
+        run: dotnet test ./LoginAutomationWithBMAD.csproj --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
+
+      - name: Upload test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-artifacts
+          path: |
+            **/TestResults/**/*.trx
+            **/TestResults/**/*
+          if-no-files-found: warn
