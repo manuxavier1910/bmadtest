@@ -26,8 +26,7 @@ jobs:
 
       - name: Install Playwright browsers
         run: |
-          chmod +x ./bin/Release/net9.0/playwright.sh
-          ./bin/Release/net9.0/playwright.sh install --with-deps
+          pwsh ./bin/Release/net9.0/playwright.ps1 install --with-deps
 
       - name: Execute tests and generate TRX
         run: dotnet test ./LoginAutomationWithBMAD.csproj --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
