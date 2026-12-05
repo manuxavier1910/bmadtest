@@ -62,8 +62,23 @@ jobs:
             email-report/test-results.tar.gz
           if-no-files-found: warn
 
+      - name: Check email secret availability
+        if: always()
+        id: email_check
+        env:
+          SMTP_USERNAME: ${{ secrets.EMAIL_SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.EMAIL_SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+        run: |
+          if [ -n "$SMTP_USERNAME" ] && [ -n "$SMTP_PASSWORD" ] && [ -n "$EMAIL_FROM" ]; then
+            echo "send_email=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "send_email=false" >> "$GITHUB_OUTPUT"
+            echo "Email secrets are missing; skipping email notification."
+          fi
+
       - name: Send test report email
-        if: ${{ always() && secrets.EMAIL_SMTP_USERNAME != '' && secrets.EMAIL_SMTP_PASSWORD != '' && secrets.EMAIL_FROM != '' }}
+        if: ${{ always() && steps.email_check.outputs.send_email == 'true' }}
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: smtp.gmail.com
