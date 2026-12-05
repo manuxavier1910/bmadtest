@@ -1,0 +1,11 @@
+name: Playwright Scheduler
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  run-tests:
+    uses: ./.github/workflows/playwright.yml
+    secrets: inherit
