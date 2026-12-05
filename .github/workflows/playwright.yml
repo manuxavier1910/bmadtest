@@ -30,6 +30,26 @@ jobs:
       - name: Execute tests and generate TRX
         run: dotnet test ./LoginAutomationWithBMAD.csproj --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
 
+      - name: Prepare email report package
+        if: always()
+        run: |
+          mkdir -p email-report
+          {
+            echo "Repository: ${{ github.repository }}"
+            echo "Workflow: ${{ github.workflow }}"
+            echo "Run Number: ${{ github.run_number }}"
+            echo "Run URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "Job Status: ${{ job.status }}"
+            echo "Triggered By: ${{ github.event_name }}"
+          } > email-report/summary.txt
+
+          if [ -d "TestResults" ]; then
+            tar -czf email-report/test-results.tar.gz TestResults
+          else
+            echo "TestResults folder not found." >> email-report/summary.txt
+            tar -czf email-report/test-results.tar.gz -T /dev/null
+          fi
+
       - name: Upload test artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -38,4 +58,21 @@ jobs:
           path: |
             **/TestResults/**/*.trx
             **/TestResults/**/*
+            email-report/summary.txt
+            email-report/test-results.tar.gz
           if-no-files-found: warn
+
+      - name: Send test report email
+        if: ${{ always() && secrets.EMAIL_SMTP_USERNAME != '' && secrets.EMAIL_SMTP_PASSWORD != '' && secrets.EMAIL_FROM != '' }}
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.EMAIL_SMTP_USERNAME }}
+          password: ${{ secrets.EMAIL_SMTP_PASSWORD }}
+          subject: "Playwright Test Report | ${{ github.repository }} | Run #${{ github.run_number }} | ${{ job.status }}"
+          to: manuxavier971@gmail.com
+          from: ${{ secrets.EMAIL_FROM }}
+          body: file://email-report/summary.txt
+          attachments: email-report/test-results.tar.gz
